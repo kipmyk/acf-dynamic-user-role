@@ -135,6 +135,18 @@
 	}
 
 	/**
+	 * Notify ACF/SCF to tear down existing JS field instances before DOM replacement.
+	 *
+	 * @param {HTMLElement} container
+	 */
+	function teardownAcfFields(container) {
+		if (typeof window.acf === 'object' && window.acf !== null && typeof window.acf.doAction === 'function') {
+			const target = typeof window.jQuery === 'function' ? window.jQuery(container) : container;
+			window.acf.doAction('remove', target);
+		}
+	}
+
+	/**
 	 * Re-initialize ACF/SCF JavaScript fields inside the updated container.
 	 *
 	 * @param {HTMLElement} container
@@ -156,7 +168,8 @@
 		if (activeController) {
 			activeController.abort();
 		}
-		activeController = new AbortController();
+		const controller = new AbortController();
+		activeController = controller;
 
 		const roles = collectSelectedRoles();
 		const snapshot = snapshotAcfValues(container);
@@ -182,7 +195,7 @@
 					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
 				},
 				body: body.toString(),
-				signal: activeController.signal,
+				signal: controller.signal,
 			});
 
 			const payload = await response.json();
@@ -198,6 +211,7 @@
 				return;
 			}
 
+			teardownAcfFields(container);
 			container.innerHTML = payload.data.html || '';
 			restoreAcfValues(container, snapshot);
 			reinitializeAcfFields(container);
@@ -209,8 +223,10 @@
 			}
 			setStatus(statusEl, config.i18n && config.i18n.error ? config.i18n.error : '', 'error');
 		} finally {
-			container.classList.remove('is-loading');
-			container.setAttribute('aria-busy', 'false');
+			if (activeController === controller) {
+				container.classList.remove('is-loading');
+				container.setAttribute('aria-busy', 'false');
+			}
 		}
 	}
 

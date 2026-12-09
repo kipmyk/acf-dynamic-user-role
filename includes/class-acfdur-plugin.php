@@ -296,7 +296,7 @@ if ( ! class_exists( 'ACFDUR_Plugin' ) ) {
 
 			// Enforce explicit WordPress capability checks per screen context.
 			if ( 'add' === $view ) {
-				if ( ! current_user_can( 'create_users' ) ) {
+				if ( is_multisite() || ! current_user_can( 'create_users' ) ) {
 					wp_send_json_error(
 						array( 'message' => __( 'You do not have permission to create users.', 'change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form' ) ),
 						403
@@ -328,7 +328,7 @@ if ( ! class_exists( 'ACFDUR_Plugin' ) ) {
 
 			if ( isset( $_POST['roles'] ) && is_array( $_POST['roles'] ) ) {
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each element is scalar-checked and sanitized below.
-				$raw_roles = wp_unslash( $_POST['roles'] );
+				$raw_roles = array_slice( wp_unslash( $_POST['roles'] ), 0, 50 );
 			} elseif ( isset( $_POST['role'] ) && is_scalar( $_POST['role'] ) ) {
 				$raw_roles = array( sanitize_key( wp_unslash( (string) $_POST['role'] ) ) );
 			}
