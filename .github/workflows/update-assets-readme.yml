@@ -1,0 +1,21 @@
+name: Update WordPress.org Assets & Readme
+
+on:
+  workflow_dispatch:
+
+jobs:
+  update:
+    name: Update Assets & Readme on WordPress.org
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Update WordPress.org Assets and Readme
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SLUG: change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          ASSETS_DIR: .wordpress-org
+          IGNORE_OTHER_FILES: true
