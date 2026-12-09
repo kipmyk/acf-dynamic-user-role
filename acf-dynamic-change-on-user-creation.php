@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       ACF: Dynamic User Role
- * Plugin URI:        https://mike.co.ke/wordpress-category/acf-dynamic-user-role/
+ * Plugin URI:        https://mike.co.ke/wordpress/acf-dynamic-user-role/
  * Description:       Dynamically updates role-based ACF and SCF field groups on WordPress Add New User and Edit User screens without reloading the page or mutating user roles before saving.
  * Version:           2.0.0
  * Requires at least: 6.3

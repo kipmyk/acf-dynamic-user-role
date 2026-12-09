@@ -39,7 +39,7 @@ By default, WordPress and ACF only evaluate **User Role** location rules when th
 
 ## Links & Support
 
-- **Documentation:** [mike.co.ke](https://mike.co.ke/wordpress-category/acf-dynamic-user-role/)
+- **Documentation:** [mike.co.ke](https://mike.co.ke/wordpress/acf-dynamic-user-role/)
 - **WordPress.org Listing:** [ACF: Dynamic User Role](https://wordpress.org/plugins/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/)
 - **Bug Reports & Feature Requests:** [Open an Issue](https://github.com/kipmyk/acf-dynamic-user-role/issues/new)
 
