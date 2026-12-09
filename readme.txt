@@ -34,7 +34,7 @@ By default, WordPress and Advanced Custom Fields (ACF) only evaluate **User Role
 
 = Support & Documentation =
 
-* Documentation: [mike.co.ke](https://mike.co.ke/wordpress/acf-dynamic-user-role/)
+* Documentation: [mike.co.ke](https://mike.co.ke/wordpress-category/acf-dynamic-user-role/)
 * Support Forum: [WordPress.org Support](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/)
 
 == Installation ==
