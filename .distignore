@@ -5,6 +5,9 @@
 /.distignore
 /.editorconfig
 /README.md
+/CHANGELOG.md
+/SECURITY.md
+/LICENSE
 /composer.json
 /composer.lock
 /phpcs.xml

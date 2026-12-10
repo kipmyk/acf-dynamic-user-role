@@ -1,0 +1,162 @@
+name: CI — PHP, WordPress & WPCS Compatibility
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  php-matrix:
+    name: PHP ${{ matrix.php }} Lint, JS & Unit Tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.3', '8.5', '8.6']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint PHP & JS syntax
+        run: |
+          find . -name "*.php" -not -path "./vendor/*" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l
+          node --check assets/js/acfdur-admin.js
+
+      - name: Run unit tests (strict E_ALL)
+        run: php -d error_reporting=E_ALL tests/unit-test.php
+
+  wpcs-phpcompat:
+    name: WPCS & PHPCompatibilityWP (7.4–8.6)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Install Composer dev dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run WordPress Coding Standards & PHPCompatibilityWP
+        run: vendor/bin/phpcs
+
+  wp-integration:
+    name: WordPress ${{ matrix.wp }} (PHP ${{ matrix.php }}) + ACF & SCF Integration
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: yes
+          MARIADB_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wp: '6.3'
+            php: '7.4'
+          - wp: '6.6'
+            php: '8.2'
+          - wp: 'latest'
+            php: '8.4'
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v5
+        with:
+          path: plugin
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, json, mbstring
+          tools: wp-cli
+
+      - name: Install WordPress ${{ matrix.wp }} and test without ACF, with ACF Free, and with SCF
+        run: |
+          mkdir -p wp-site
+          wp core download --path=wp-site --version="${{ matrix.wp }}"
+          wp config create --path=wp-site --dbname=wordpress_test --dbuser=root --dbhost=127.0.0.1 --skip-check
+          wp core install --path=wp-site --url="http://localhost" --title="CI Site" --admin_user=admin --admin_password=password --admin_email=admin@example.com --skip-email
+          SLUG="change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form"
+          mkdir -p "wp-site/wp-content/plugins/${SLUG}"
+          tar -C plugin --exclude='.git' --exclude='.github' --exclude='vendor' --exclude='node_modules' --exclude='.wordpress-org' -cf - . | tar -C "wp-site/wp-content/plugins/${SLUG}" -xf -
+
+          # 1. Verify graceful fallback notice without ACF or SCF installed.
+          wp plugin activate "${SLUG}" --path=wp-site
+          wp eval-file "wp-site/wp-content/plugins/${SLUG}/tests/wp-smoke-test.php" no-acf --path=wp-site
+
+          # 2. Verify compatibility with Advanced Custom Fields (ACF Free).
+          wp plugin install advanced-custom-fields --activate --path=wp-site
+          wp eval-file "wp-site/wp-content/plugins/${SLUG}/tests/wp-smoke-test.php" with-acf --path=wp-site
+          wp plugin deactivate advanced-custom-fields --path=wp-site
+
+          # 3. Verify compatibility with Secure Custom Fields (SCF).
+          wp plugin install secure-custom-fields --activate --path=wp-site
+          wp eval-file "wp-site/wp-content/plugins/${SLUG}/tests/wp-smoke-test.php" with-acf --path=wp-site
+
+          wp plugin deactivate "${SLUG}" --path=wp-site
+
+  plugin-check:
+    name: WordPress.org Plugin Check (${{ matrix.wp }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: ['latest', 'trunk']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Prepare clean distribution build for Plugin Check
+        run: |
+          SLUG="change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form"
+          mkdir -p "dist/${SLUG}"
+          tar \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.distignore' \
+            --exclude='.wordpress-org' \
+            --exclude='composer.json' \
+            --exclude='composer.lock' \
+            --exclude='phpcs.xml' \
+            --exclude='phpcs.xml.dist' \
+            --exclude='tests' \
+            --exclude='vendor' \
+            --exclude='node_modules' \
+            --exclude='CHANGELOG.md' \
+            --exclude='README.md' \
+            --exclude='SECURITY.md' \
+            --exclude='LICENSE' \
+            --exclude='.DS_Store' \
+            --exclude='dist' \
+            -cf - . | tar -C "dist/${SLUG}" -xf -
+
+      - name: Run official WordPress Plugin Check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          slug: 'change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form'
+          wp-version: ${{ matrix.wp }}
+          build-dir: 'dist/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form'

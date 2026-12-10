@@ -1,4 +1,4 @@
-name: Deploy to WordPress.org
+name: Deploy to WordPress.org & GitHub Release
 
 on:
   push:
@@ -7,33 +7,132 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Plugin version to tag and deploy (e.g. 2.0.0)'
-        required: true
-        default: '2.0.0'
+        description: 'Plugin version to tag and deploy (e.g. 2.0.1). Leave empty to use Stable tag from readme.txt.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
-  deploy:
-    name: Deploy to WordPress.org
+  verify:
+    name: Pre-Deploy Gate (WPCS, PHPCompat, Unit Tests)
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version-check.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Deploy WordPress Plugin
+      - name: Ensure manual releases run from main branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Manual releases must be triggered from the main branch (got ${GITHUB_REF})."
+          exit 1
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint & Run Unit Tests
+        run: |
+          find . -name "*.php" -not -path "./vendor/*" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l
+          node --check assets/js/acfdur-admin.js
+          php -d error_reporting=E_ALL tests/unit-test.php
+
+      - name: Run WordPress Coding Standards & PHPCompatibilityWP
+        run: |
+          composer install --no-interaction --prefer-dist
+          vendor/bin/phpcs
+
+      - name: Verify release version matches plugin header and readme.txt changelog
+        id: version-check
+        run: |
+          PHP_VER=$(grep -m1 "Version:" acf-dynamic-change-on-user-creation.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/')
+          README_VER=$(grep -m1 "Stable tag:" readme.txt | sed -E 's/.*Stable tag:[[:space:]]*([^[:space:]]+).*/\1/')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            INPUT_VER="${{ inputs.version }}"
+            TARGET_TAG="${INPUT_VER:-${README_VER}}"
+          else
+            TARGET_TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TARGET_TAG#v}"
+          test "$PHP_VER" = "$VERSION" || { echo "Version mismatch: main PHP=$PHP_VER tag=$VERSION"; exit 1; }
+          test "$README_VER" = "$VERSION" || { echo "Version mismatch: readme.txt=$README_VER tag=$VERSION"; exit 1; }
+          grep -qE "^= ${VERSION}([[:space:]]|$)" readme.txt || { echo "Missing changelog section '= ${VERSION} =' in readme.txt"; exit 1; }
+          echo "tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy Plugin & Create Release
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Create and push tag on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          git config user.name "kipmyk"
+          git config user.email "kipmyk@gmail.com"
+          if ! git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null; then
+            git tag -a "${TARGET_TAG}" -m "Release ${TARGET_TAG}"
+            git push origin "${TARGET_TAG}"
+          fi
+
+      - name: Deploy to WordPress.org
+        id: deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          generate-zip: true
         env:
           SLUG: change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form
-          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.tag }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           ASSETS_DIR: .wordpress-org
 
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          VERSION="${TARGET_TAG#v}"
+          awk -v ver="$VERSION" '
+            $0 ~ "^= " ver "([[:space:]]|$)" { capture = 1; next }
+            capture && /^= / { exit }
+            capture { print }
+          ' readme.txt > "${RUNNER_TEMP}/release-notes.md"
+          if [ ! -s "${RUNNER_TEMP}/release-notes.md" ]; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="${TARGET_TAG}" --jq '.body' > "${RUNNER_TEMP}/release-notes.md" || true
+          fi
+
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: ACF Dynamic User Role ${{ github.ref_name }}
-          generate_release_notes: true
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          if gh release view "${TARGET_TAG}" >/dev/null 2>&1; then
+            exit 0
+          fi
+          if [ -n "$ZIP_PATH" ] && [ -f "$ZIP_PATH" ]; then
+            gh release create "${TARGET_TAG}" "${ZIP_PATH}#acf-dynamic-user-role-${TARGET_TAG}.zip" \
+              --title "ACF: Dynamic User Role ${TARGET_TAG}" \
+              --notes-file "${RUNNER_TEMP}/release-notes.md"
+          else
+            gh release create "${TARGET_TAG}" \
+              --title "ACF: Dynamic User Role ${TARGET_TAG}" \
+              --notes-file "${RUNNER_TEMP}/release-notes.md"
+          fi

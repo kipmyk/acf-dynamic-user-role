@@ -1,0 +1,27 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: Security & Hardening
+      labels:
+        - security
+    - title: New Features & UX
+      labels:
+        - enhancement
+        - ux
+    - title: Bug Fixes
+      labels:
+        - bug
+    - title: Compatibility & CI/CD
+      labels:
+        - ci
+        - compatibility
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Other Changes
+      labels:
+        - "*"
