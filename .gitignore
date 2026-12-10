@@ -1,5 +1,6 @@
 /vendor/
 /node_modules/
 /phpcs.xml
+/dist/
 .DS_Store
 *.log
