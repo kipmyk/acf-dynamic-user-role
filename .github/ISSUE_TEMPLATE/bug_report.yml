@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/). Do not post security vulnerabilities here; email `kipmyk@gmail.com` per `SECURITY.md`.
+        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/). Do not post security vulnerabilities here; report them privately via the [contact form on mike.co.ke](https://mike.co.ke/contact/) per `SECURITY.md`.
   - type: dropdown
     id: area
     attributes:
