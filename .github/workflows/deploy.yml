@@ -22,7 +22,7 @@ jobs:
       tag: ${{ steps.version-check.outputs.tag }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Ensure manual releases run from main branch
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
