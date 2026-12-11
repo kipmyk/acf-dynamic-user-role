@@ -1,0 +1,24 @@
+name: General Inquiry
+description: Submit a general issue, compatibility report, documentation suggestion, or miscellaneous item
+title: "[General]: "
+labels:
+  - question
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For WordPress setup or usage help, please visit the [WordPress.org Support Forum](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/). For code bugs or new features, please use the Bug Report or Feature Request templates.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Share your question, feedback, documentation note, or topic here.
+      placeholder: Describe what you need help with or would like to discuss...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (Optional)
+      description: Plugin, ACF/SCF, WordPress, and PHP versions if applicable.
+      placeholder: "e.g. ACF: Dynamic User Role 2.0.0, ACF Pro 6.8, WordPress 7.2, PHP 8.4"

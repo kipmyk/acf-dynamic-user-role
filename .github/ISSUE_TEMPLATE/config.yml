@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: WordPress.org Support Forum (Help & Setup)
+    url: https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/
+    about: Ask general WordPress questions, get setup help, or troubleshoot ACF/SCF location rules in the support forum.
+  - name: Official Documentation
+    url: https://mike.co.ke/wordpress-category/acf-dynamic-user-role/
+    about: Read step-by-step setup guides, multi-role usage instructions, and troubleshooting checklists.

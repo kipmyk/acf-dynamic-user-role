@@ -1,0 +1,78 @@
+name: Bug Report
+description: "Report a reproducible bug, PHP warning/error, or ACF/SCF compatibility issue in ACF: Dynamic User Role"
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/). Do not post security vulnerabilities here; email `kipmyk@gmail.com` per `SECURITY.md`.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Add New User Screen (user-new.php)
+        - Edit User / Profile Screen (user-edit.php / profile.php)
+        - ACF Free / ACF Pro Compatibility
+        - Secure Custom Fields (SCF) Compatibility
+        - Multi-Role Plugins (Members / User Role Editor)
+        - AJAX Field Rendering & Form Input Preservation
+        - Permissions & Security Checks
+        - Multisite Compatibility
+        - Admin UI / Accessibility
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Clear description of the bug and what you expected to happen instead.
+      placeholder: When switching user role on user-new.php with ACF Pro...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      value: |
+        1. Create an ACF/SCF field group with location rule ...
+        2. Go to Users -> Add New / Edit User ...
+        3. Change Role to ... and observe ...
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: "ACF: Dynamic User Role Version"
+      placeholder: e.g. 2.0.0
+    validations:
+      required: true
+  - type: input
+    id: acf_version
+    attributes:
+      label: ACF / SCF Version
+      placeholder: e.g. ACF Pro 6.8 / SCF 6.4
+    validations:
+      required: true
+  - type: input
+    id: wp_version
+    attributes:
+      label: WordPress Version
+      placeholder: e.g. 6.7 / 7.2
+    validations:
+      required: true
+  - type: input
+    id: php_version
+    attributes:
+      label: PHP Version
+      placeholder: e.g. 8.3 / 8.5
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Browser Console Output
+      render: text
+      placeholder: Paste PHP debug.log lines or console errors (redact passwords/tokens first).

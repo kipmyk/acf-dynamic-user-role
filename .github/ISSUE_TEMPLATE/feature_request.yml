@@ -1,0 +1,35 @@
+name: Feature Request
+description: "Propose a new feature, compatibility integration, or workflow improvement for ACF: Dynamic User Role"
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest new features or improvements on GitHub. For general WordPress setup questions or troubleshooting help, please visit the [WordPress.org Support Forum](https://wordpress.org/support/plugin/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/).
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Concisely describe the capability you would like added.
+      placeholder: Add support for ...
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use Case / Problem Solved
+      description: Explain what challenge this solves for WordPress site admins or agencies.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: How should the behavior, hook, or plugin integration work?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing workarounds, hooks, or trade-offs you considered.
