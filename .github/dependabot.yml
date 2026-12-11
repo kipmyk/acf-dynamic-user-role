@@ -6,9 +6,6 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    labels:
-      - "ci"
-      - "dependencies"
 
   - package-ecosystem: "composer"
     directory: "/"
@@ -16,6 +13,3 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    labels:
-      - "compatibility"
-      - "dependencies"
