@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version-check.outputs.tag }}
+      version: ${{ steps.version-check.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -68,6 +69,7 @@ jobs:
           test "$README_VER" = "$VERSION" || { echo "Version mismatch: readme.txt=$README_VER tag=$VERSION"; exit 1; }
           grep -qE "^= ${VERSION}([[:space:]]|$)" readme.txt || { echo "Missing changelog section '= ${VERSION} =' in readme.txt"; exit 1; }
           echo "tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Deploy Plugin & Create Release
@@ -90,6 +92,18 @@ jobs:
             git push origin "${TARGET_TAG}"
           fi
 
+      - name: Verify WordPress.org SVN endpoint reachability
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS -o /dev/null --max-time 20 "https://plugins.svn.wordpress.org/change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form/"; then
+              echo "WordPress.org SVN reachable (attempt ${attempt})."
+              exit 0
+            fi
+            echo "WordPress.org SVN slow or returned an error (attempt ${attempt}/5); retrying in 15s..."
+            sleep 15
+          done
+          echo "Warning: WordPress.org SVN pre-check still slow; proceeding to deploy step."
+
       - name: Deploy to WordPress.org
         id: deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
@@ -97,7 +111,7 @@ jobs:
           generate-zip: true
         env:
           SLUG: change-default-role-dynamically-acf-role-based-conditions-on-user-new-edit-form
-          VERSION: ${{ needs.verify.outputs.tag }}
+          VERSION: ${{ needs.verify.outputs.version }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           ASSETS_DIR: .wordpress-org
